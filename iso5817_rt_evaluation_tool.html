@@ -1,0 +1,409 @@
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font-sans);background:transparent;color:var(--color-text-primary)}
+.wrap{padding:16px 0;max-width:660px}
+h2{font-size:18px;font-weight:500;margin-bottom:4px}
+.sub{font-size:13px;color:var(--color-text-secondary);margin-bottom:18px}
+.card{background:var(--color-background-secondary);border:1px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);padding:16px;margin-bottom:12px}
+.card-title{font-size:13px;font-weight:500;color:var(--color-text-secondary);text-transform:uppercase;letter-spacing:.05em;margin-bottom:12px}
+.row{display:flex;gap:10px;margin-bottom:10px;align-items:flex-end}
+.field{display:flex;flex-direction:column;gap:4px;flex:1}
+label{font-size:12px;color:var(--color-text-secondary)}
+input,select{font-size:13px;font-family:var(--font-sans);background:var(--color-background-primary);border:1px solid var(--color-border-secondary);border-radius:var(--border-radius-md);padding:8px 10px;color:var(--color-text-primary);width:100%}
+input:focus,select:focus{outline:none;border-color:var(--color-border-primary)}
+.btn{font-size:12px;font-weight:500;font-family:var(--font-sans);border:none;border-radius:var(--border-radius-md);padding:8px 14px;cursor:pointer;white-space:nowrap}
+.btn-add{background:var(--color-background-info);color:var(--color-text-info);border:1px solid var(--color-border-info)}
+.btn-eval{background:var(--color-text-primary);color:var(--color-background-primary);padding:10px 20px;font-size:13px;width:100%;margin-top:4px}
+.btn-pdf{background:var(--color-background-success);color:var(--color-text-success);border:1px solid var(--color-border-success);padding:10px 20px;font-size:13px;width:100%}
+.btn-clear{background:transparent;color:var(--color-text-danger);border:1px solid var(--color-border-danger);font-size:11px;padding:5px 10px}
+.grp-bar{display:flex;gap:0;border:1px solid var(--color-border-secondary);border-radius:var(--border-radius-md);overflow:hidden}
+.grp-btn{flex:1;padding:8px 0;font-size:13px;font-weight:500;font-family:var(--font-sans);border:none;cursor:pointer;transition:background .15s;background:var(--color-background-primary);color:var(--color-text-secondary)}
+.grp-btn.b.active{background:#FEE2E2;color:#991B1B}
+.grp-btn.c.active{background:#FEF3C7;color:#92400E}
+.grp-btn.d.active{background:#D1FAE5;color:#065F46}
+.defect-list{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.defect-row{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:var(--border-radius-md);background:var(--color-background-primary);border:1px solid var(--color-border-tertiary);font-size:12px}
+.defect-row .tag{font-size:10px;font-weight:500;padding:2px 7px;border-radius:4px;white-space:nowrap}
+.defect-row .remove{margin-left:auto;background:transparent;border:none;cursor:pointer;font-size:14px;color:var(--color-text-danger);line-height:1}
+.result-card{border-radius:var(--border-radius-lg);padding:14px 16px;margin-bottom:10px}
+.result-accept{background:var(--color-background-success);border:1px solid var(--color-border-success)}
+.result-reject{background:var(--color-background-danger);border:1px solid var(--color-border-danger)}
+.verdict{font-size:20px;font-weight:500;margin-bottom:6px}
+.verdict.ok{color:var(--color-text-success)}
+.verdict.no{color:var(--color-text-danger)}
+.result-rows{display:flex;flex-direction:column;gap:5px;margin-top:10px}
+.rrow{display:flex;align-items:center;gap:8px;font-size:12px;padding:6px 10px;border-radius:var(--border-radius-md);background:var(--color-background-primary);border:1px solid var(--color-border-tertiary)}
+.dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.dot.ok{background:#10B981}
+.dot.no{background:#EF4444}
+.reason{font-size:11px;color:var(--color-text-secondary)}
+.norm-ref{font-size:11px;color:var(--color-text-tertiary);margin-top:6px}
+.empty{font-size:12px;color:var(--color-text-tertiary);text-align:center;padding:12px 0}
+.warn{font-size:11px;color:var(--color-text-warning);margin-top:4px}
+.inspector-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+</style>
+
+<div class="wrap">
+  <h2>RT Bewertungstool</h2>
+  <p class="sub">ISO 5817:2023 · ISO 17636-1:2022-10 · Durchstrahlungsprüfung</p>
+
+  <!-- Inspector info -->
+  <div class="card">
+    <div class="card-title">Prüfbericht-Kopf</div>
+    <div class="inspector-grid">
+      <div class="field"><label>Prüfer</label><input id="inspector" placeholder="Name, Stufe II/III" value="Orjon Tuci"></div>
+      <div class="field"><label>Bericht-Nr.</label><input id="report-nr" placeholder="z.B. RT-2025-001" value="RT-2025-001"></div>
+      <div class="field"><label>Schweißnaht-ID</label><input id="weld-id" placeholder="z.B. W-12-A"></div>
+      <div class="field"><label>Werkstoff / Nahtart</label><input id="material" placeholder="z.B. S355 / Stumpfnaht"></div>
+    </div>
+  </div>
+
+  <!-- Group selector -->
+  <div class="card">
+    <div class="card-title">Bewertungsgruppe (ISO 5817:2023)</div>
+    <div class="grp-bar">
+      <button class="grp-btn b active" id="btn-B" onclick="setGruppe('B')">Gr. B — Hoch</button>
+      <button class="grp-btn c" id="btn-C" onclick="setGruppe('C')">Gr. C — Mittel</button>
+      <button class="grp-btn d" id="btn-D" onclick="setGruppe('D')">Gr. D — Gering</button>
+    </div>
+    <div id="grp-desc" style="font-size:11px;color:var(--color-text-secondary);margin-top:8px">Druckbehälter, tragende Konstruktionen — strengste Zulässigkeitsgrenzen</div>
+  </div>
+
+  <!-- Wall thickness -->
+  <div class="card">
+    <div class="card-title">Prüfparameter</div>
+    <div class="row">
+      <div class="field"><label>Wanddicke s (mm)</label><input type="number" id="s" placeholder="z.B. 12" min="0.1" step="0.1"></div>
+      <div class="field"><label>Nahthöhe / Nahtbreite (mm)</label><input type="number" id="nahthoehe" placeholder="optional" step="0.1"></div>
+    </div>
+  </div>
+
+  <!-- Add defect -->
+  <div class="card">
+    <div class="card-title">Unregelmäßigkeiten hinzufügen</div>
+    <div class="row">
+      <div class="field" style="flex:2">
+        <label>Fehlertyp (ISO 5817:2023)</label>
+        <select id="defekt-typ">
+          <option value="1001">1001 – Riss (immer abgelehnt)</option>
+          <option value="2011" selected>2011 – Einzelpore</option>
+          <option value="2013">2013 – Porennest</option>
+          <option value="2014">2014 – Porenzeile</option>
+          <option value="2015">2015 – Längliche Pore</option>
+          <option value="2024">2024 – Schlackeneinschluss</option>
+          <option value="2031">2031 – Bindefehler (LOF)</option>
+          <option value="2032">2032 – Einbrandfehler</option>
+          <option value="2033">2033 – Fehlende Durchschweißung</option>
+          <option value="401">401 – Kerbe / Unterschneidung</option>
+          <option value="504">504 – Einbrand</option>
+          <option value="601">601 – Zufälliger Lichtbogen</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Größe (mm)</label>
+        <input type="number" id="defekt-size" placeholder="mm" min="0" step="0.01">
+      </div>
+      <button class="btn btn-add" onclick="addDefekt()" style="align-self:flex-end">+ Hinzufügen</button>
+    </div>
+    <div id="defekt-list" class="defect-list">
+      <div class="empty" id="list-empty">Noch keine Unregelmäßigkeiten erfasst</div>
+    </div>
+    <div id="input-warn" class="warn" style="display:none"></div>
+  </div>
+
+  <!-- Evaluate -->
+  <button class="btn btn-eval" onclick="evaluate()">Bewerten nach ISO 5817:2023</button>
+
+  <!-- Result -->
+  <div id="result-area" style="margin-top:12px"></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+let gruppe = 'B';
+let defekte = [];
+let lastResult = null;
+
+const grpDesc = {
+  B:'Druckbehälter, tragende Konstruktionen — strengste Zulässigkeitsgrenzen',
+  C:'Allgemeiner Maschinenbau, Stahlbau — mittlere Anforderungen',
+  D:'Einfache Konstruktionen, geringe Beanspruchung — Mindestanforderungen'
+};
+
+// ISO 5817:2023 limits per defect type per group
+// Returns {limit: string, fn: (size, s) => boolean, note: string}
+const limits = {
+  '1001': {
+    label:'Riss',
+    B:{limit:'Nicht zulässig', fn:()=>false, note:'ISO 5817 – Risse grundsätzlich abgelehnt (Gr. B)'},
+    C:{limit:'Nicht zulässig', fn:()=>false, note:'ISO 5817 – Risse grundsätzlich abgelehnt (Gr. C)'},
+    D:{limit:'Kraterriss ≤ 2mm bedingt zulässig', fn:(d,s)=>d<=2, note:'ISO 5817 Gr. D – nur Kraterrisse ≤ 2mm'},
+  },
+  '2011':{
+    label:'Einzelpore',
+    B:{limit:'≤ 0,5 · s (max 4mm)', fn:(d,s)=>d<=Math.min(0.5*s,4), note:'ISO 5817 Gr. B – 0,5·s oder 4mm'},
+    C:{limit:'≤ 0,8 · s (max 6mm)', fn:(d,s)=>d<=Math.min(0.8*s,6), note:'ISO 5817 Gr. C – 0,8·s oder 6mm'},
+    D:{limit:'≤ 1,5 · s (max 8mm)', fn:(d,s)=>d<=Math.min(1.5*s,8), note:'ISO 5817 Gr. D – 1,5·s oder 8mm'},
+  },
+  '2013':{
+    label:'Porennest',
+    B:{limit:'Summenfläche ≤ 1% der Prüffläche', fn:(d,s)=>d<=1, note:'ISO 5817 Gr. B – ≤1% Prüffläche'},
+    C:{limit:'Summenfläche ≤ 2%', fn:(d,s)=>d<=2, note:'ISO 5817 Gr. C – ≤2%'},
+    D:{limit:'Summenfläche ≤ 4%', fn:(d,s)=>d<=4, note:'ISO 5817 Gr. D – ≤4%'},
+  },
+  '2014':{
+    label:'Porenzeile',
+    B:{limit:'≤ 0,5 · s', fn:(d,s)=>d<=0.5*s, note:'ISO 5817 Gr. B'},
+    C:{limit:'≤ 0,8 · s', fn:(d,s)=>d<=0.8*s, note:'ISO 5817 Gr. C'},
+    D:{limit:'≤ 1,5 · s', fn:(d,s)=>d<=1.5*s, note:'ISO 5817 Gr. D'},
+  },
+  '2015':{
+    label:'Längliche Pore',
+    B:{limit:'≤ 0,5 · s', fn:(d,s)=>d<=0.5*s, note:'ISO 5817 Gr. B'},
+    C:{limit:'≤ 0,8 · s', fn:(d,s)=>d<=0.8*s, note:'ISO 5817 Gr. C'},
+    D:{limit:'≤ 1,5 · s', fn:(d,s)=>d<=1.5*s, note:'ISO 5817 Gr. D'},
+  },
+  '2024':{
+    label:'Schlackeneinschluss',
+    B:{limit:'h ≤ 0,5s, l ≤ s', fn:(d,s)=>d<=0.5*s, note:'ISO 5817 Gr. B – Höhe ≤0,5s'},
+    C:{limit:'h ≤ 0,8s, l ≤ 2s', fn:(d,s)=>d<=0.8*s, note:'ISO 5817 Gr. C – Höhe ≤0,8s'},
+    D:{limit:'h ≤ 1,5s, l ≤ 4s', fn:(d,s)=>d<=1.5*s, note:'ISO 5817 Gr. D – Höhe ≤1,5s'},
+  },
+  '2031':{
+    label:'Bindefehler (LOF)',
+    B:{limit:'Nicht zulässig', fn:()=>false, note:'ISO 5817 Gr. B – LOF grundsätzlich abgelehnt'},
+    C:{limit:'Nicht zulässig', fn:()=>false, note:'ISO 5817 Gr. C – LOF grundsätzlich abgelehnt'},
+    D:{limit:'Kurze Einzelbefunde ≤ 0,3s', fn:(d,s)=>d<=0.3*s, note:'ISO 5817 Gr. D – kurze Befunde'},
+  },
+  '2032':{
+    label:'Einbrandfehler',
+    B:{limit:'≤ 0,5mm', fn:(d)=>d<=0.5, note:'ISO 5817 Gr. B'},
+    C:{limit:'≤ 1,0mm', fn:(d)=>d<=1.0, note:'ISO 5817 Gr. C'},
+    D:{limit:'≤ 2,0mm', fn:(d)=>d<=2.0, note:'ISO 5817 Gr. D'},
+  },
+  '2033':{
+    label:'Fehlende Durchschweißung',
+    B:{limit:'Nicht zulässig', fn:()=>false, note:'ISO 5817 Gr. B – nicht zulässig'},
+    C:{limit:'h ≤ 0,2s (max 2mm)', fn:(d,s)=>d<=Math.min(0.2*s,2), note:'ISO 5817 Gr. C'},
+    D:{limit:'h ≤ 0,3s (max 3mm)', fn:(d,s)=>d<=Math.min(0.3*s,3), note:'ISO 5817 Gr. D'},
+  },
+  '401':{
+    label:'Kerbe / Unterschneidung',
+    B:{limit:'≤ 0,5mm', fn:(d)=>d<=0.5, note:'ISO 5817 Gr. B'},
+    C:{limit:'≤ 1,0mm', fn:(d)=>d<=1.0, note:'ISO 5817 Gr. C'},
+    D:{limit:'≤ 1,5mm', fn:(d)=>d<=1.5, note:'ISO 5817 Gr. D'},
+  },
+  '504':{
+    label:'Einbrand',
+    B:{limit:'h ≤ 0,5mm', fn:(d)=>d<=0.5, note:'ISO 5817 Gr. B'},
+    C:{limit:'h ≤ 1,5mm', fn:(d)=>d<=1.5, note:'ISO 5817 Gr. C'},
+    D:{limit:'h ≤ 3,0mm', fn:(d)=>d<=3.0, note:'ISO 5817 Gr. D'},
+  },
+  '601':{
+    label:'Zufälliger Lichtbogen',
+    B:{limit:'Nicht zulässig', fn:()=>false, note:'ISO 5817 Gr. B'},
+    C:{limit:'Nicht zulässig', fn:()=>false, note:'ISO 5817 Gr. C'},
+    D:{limit:'Zulässig', fn:()=>true, note:'ISO 5817 Gr. D – zulässig'},
+  },
+};
+
+function setGruppe(g) {
+  gruppe = g;
+  ['B','C','D'].forEach(x => {
+    const btn = document.getElementById('btn-'+x);
+    btn.className = 'grp-btn '+x.toLowerCase()+(x===g?' active':'');
+  });
+  document.getElementById('grp-desc').textContent = grpDesc[g];
+}
+
+function addDefekt() {
+  const typ = document.getElementById('defekt-typ').value;
+  const sizeVal = document.getElementById('defekt-size').value;
+  const warn = document.getElementById('input-warn');
+  const s = parseFloat(document.getElementById('s').value);
+
+  if (typ === '2013') {
+    if (!sizeVal || isNaN(parseFloat(sizeVal))) {
+      warn.textContent = 'Bei Porennest: Flächenanteil in % eingeben (z.B. 1.5 für 1,5%)';
+      warn.style.display='block'; return;
+    }
+  } else if (!sizeVal || isNaN(parseFloat(sizeVal))) {
+    warn.textContent = 'Bitte Größe (mm) eingeben';
+    warn.style.display='block'; return;
+  }
+  warn.style.display='none';
+
+  defekte.push({typ, size: parseFloat(sizeVal), id: Date.now()});
+  document.getElementById('defekt-size').value='';
+  renderList();
+}
+
+function removeDefekt(id) {
+  defekte = defekte.filter(d => d.id !== id);
+  renderList();
+}
+
+function getTypLabel(typ) { return limits[typ]?.label || typ; }
+
+function renderList() {
+  const el = document.getElementById('defekt-list');
+  const empty = document.getElementById('list-empty');
+  if (defekte.length === 0) {
+    el.innerHTML = '';
+    el.appendChild(empty);
+    empty.style.display='block';
+    return;
+  }
+  empty.style.display='none';
+  el.innerHTML = '';
+  defekte.forEach(d => {
+    const unit = d.typ === '2013' ? '%' : 'mm';
+    const row = document.createElement('div');
+    row.className = 'defect-row';
+    row.innerHTML = `
+      <span class="tag" style="background:var(--color-background-warning);color:var(--color-text-warning)">${d.typ}</span>
+      <span style="color:var(--color-text-primary)">${getTypLabel(d.typ)}</span>
+      <span style="color:var(--color-text-secondary);margin-left:auto">${d.size} ${unit}</span>
+      <button class="remove" onclick="removeDefekt(${d.id})">✕</button>`;
+    el.appendChild(row);
+  });
+}
+
+function evaluate() {
+  const s = parseFloat(document.getElementById('s').value);
+  if (!s || s <= 0) {
+    document.getElementById('result-area').innerHTML = '<div style="color:var(--color-text-danger);font-size:13px;padding:10px 0">Bitte Wanddicke (s) eingeben.</div>';
+    return;
+  }
+  if (defekte.length === 0) {
+    document.getElementById('result-area').innerHTML = '<div style="color:var(--color-text-warning);font-size:13px;padding:10px 0">Bitte mindestens eine Unregelmäßigkeit erfassen.</div>';
+    return;
+  }
+
+  const rows = defekte.map(d => {
+    const lim = limits[d.typ]?.[gruppe];
+    if (!lim) return {d, accepted:false, note:'Kein Grenzwert definiert', limit:'—'};
+    const accepted = lim.fn(d.size, s);
+    return {d, accepted, note: lim.note, limit: lim.limit};
+  });
+
+  const overall = rows.every(r => r.accepted);
+  lastResult = {rows, overall, s, gruppe};
+
+  const grpColors = {B:['#FEE2E2','#991B1B'], C:['#FEF3C7','#92400E'], D:['#D1FAE5','#065F46']};
+  const [gbg, gtxt] = grpColors[gruppe];
+
+  let html = `<div class="result-card ${overall?'result-accept':'result-reject'}">
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+      <div class="verdict ${overall?'ok':'no'}">${overall?'✓ ANGENOMMEN':'✗ ABGELEHNT'}</div>
+      <span style="font-size:11px;padding:2px 8px;border-radius:4px;background:${gbg};color:${gtxt};font-weight:500">ISO 5817:2023 · Gr. ${gruppe}</span>
+    </div>
+    <div style="font-size:12px;color:var(--color-text-secondary);margin-top:4px">Wanddicke s = ${s} mm · ${defekte.length} Unregelmäßigkeit${defekte.length>1?'en':''} geprüft</div>
+    <div class="result-rows">`;
+
+  rows.forEach((r,i) => {
+    const unit = r.d.typ==='2013'?'%':'mm';
+    html += `<div class="rrow">
+      <div class="dot ${r.accepted?'ok':'no'}"></div>
+      <span style="font-weight:500;min-width:36px">${r.d.typ}</span>
+      <span>${getTypLabel(r.d.typ)}</span>
+      <span style="margin-left:auto;color:var(--color-text-secondary)">${r.d.size}${unit}</span>
+      <span style="color:${r.accepted?'var(--color-text-success)':'var(--color-text-danger)'};font-weight:500;min-width:80px;text-align:right">${r.accepted?'OK':'NICHT OK'}</span>
+    </div>
+    <div class="reason" style="padding:0 0 4px 26px">${r.limit}</div>`;
+  });
+
+  html += `</div>
+    <div class="norm-ref">Bewertung nach ISO 5817:2023 · Prüfung nach ISO 17636-1:2022-10 · Finale Bewertung durch ZfP-Prüfer Stufe 2/3 erforderlich</div>
+  </div>
+  <button class="btn btn-pdf" onclick="generatePDF()">PDF-Prüfbericht herunterladen</button>`;
+
+  document.getElementById('result-area').innerHTML = html;
+}
+
+function generatePDF() {
+  if (!lastResult) return;
+  const {jsPDF} = window.jspdf;
+  const doc = new jsPDF();
+  const inspector = document.getElementById('inspector').value || '—';
+  const reportNr = document.getElementById('report-nr').value || '—';
+  const weldId = document.getElementById('weld-id').value || '—';
+  const material = document.getElementById('material').value || '—';
+  const today = new Date().toLocaleDateString('de-DE');
+
+  doc.setFontSize(10); doc.setTextColor(120);
+  doc.text('PRÜFBERICHT – DURCHSTRAHLUNGSPRÜFUNG (RT)', 10, 12);
+  doc.setFontSize(8);
+  doc.text('ISO 17636-1:2022-10 · ISO 5817:2023', 10, 18);
+
+  doc.setDrawColor(200); doc.line(10, 21, 200, 21);
+
+  doc.setFontSize(9); doc.setTextColor(60);
+  const col1 = [[`Bericht-Nr.:`, reportNr],[`Datum:`, today],[`Prüfer:`, inspector]];
+  const col2 = [[`Schweißnaht-ID:`, weldId],[`Werkstoff / Nahtart:`, material],[`Bewertungsgruppe:`, `ISO 5817:2023 – Gruppe ${lastResult.gruppe}`]];
+  let y = 28;
+  col1.forEach(([k,v],i) => {
+    doc.setFont(undefined,'bold'); doc.text(k, 10, y+i*6);
+    doc.setFont(undefined,'normal'); doc.text(v, 50, y+i*6);
+    doc.setFont(undefined,'bold'); doc.text(col2[i][0], 105, y+i*6);
+    doc.setFont(undefined,'normal'); doc.text(col2[i][1], 148, y+i*6);
+  });
+
+  y = 52;
+  doc.setDrawColor(200); doc.line(10, y-2, 200, y-2);
+  doc.setFontSize(9); doc.setFont(undefined,'bold');
+  doc.text('Prüfparameter', 10, y+4);
+  doc.setFont(undefined,'normal');
+  doc.text(`Wanddicke s = ${lastResult.s} mm`, 10, y+11);
+
+  y = 72;
+  doc.setFont(undefined,'bold'); doc.setFontSize(9);
+  doc.text('Befundliste', 10, y);
+  y += 6;
+
+  // Table header
+  doc.setFillColor(240,240,240); doc.rect(10,y,190,7,'F');
+  doc.setFont(undefined,'bold'); doc.setFontSize(8);
+  doc.text('Nr.',12,y+5); doc.text('ISO Nr.',22,y+5); doc.text('Fehlertyp',42,y+5);
+  doc.text('Größe',110,y+5); doc.text('Grenzwert',130,y+5); doc.text('Ergebnis',180,y+5);
+  y += 9;
+
+  lastResult.rows.forEach((r,i) => {
+    const unit = r.d.typ==='2013'?'%':'mm';
+    doc.setFont(undefined,'normal'); doc.setFontSize(8);
+    doc.text(String(i+1),12,y+4);
+    doc.text(r.d.typ,22,y+4);
+    doc.text(getTypLabel(r.d.typ),42,y+4);
+    doc.text(r.d.size+unit,110,y+4);
+    const lim = limits[r.d.typ]?.[lastResult.gruppe]?.limit || '—';
+    doc.text(lim.substring(0,22),130,y+4);
+    doc.setTextColor(r.accepted?0:200, r.accepted?150:0, 0);
+    doc.setFont(undefined,'bold');
+    doc.text(r.accepted?'OK':'NICHT OK',180,y+4);
+    doc.setTextColor(60); doc.setFont(undefined,'normal');
+    if (i % 2 === 0) { doc.setFillColor(250,250,250); doc.rect(10,y-1,190,7,'F'); }
+    y += 8;
+  });
+
+  y += 4; doc.setDrawColor(200); doc.line(10,y,200,y); y += 8;
+  doc.setFont(undefined,'bold'); doc.setFontSize(11);
+  doc.setTextColor(lastResult.overall?0:200, lastResult.overall?120:0, 0);
+  doc.text(`Gesamturteil: ${lastResult.overall?'ANGENOMMEN':'ABGELEHNT'}`, 10, y);
+  doc.text(`(ISO 5817:2023 – Gruppe ${lastResult.gruppe})`, 80, y);
+
+  y += 14;
+  doc.setTextColor(100); doc.setFont(undefined,'normal'); doc.setFontSize(8);
+  doc.text('Hinweis: Diese Bewertung dient als Arbeitshilfe. Die finale Disposition muss durch einen', 10, y);
+  doc.text('zertifizierten ZfP-Prüfer (Stufe 2 oder 3) nach den geltenden Normen bestätigt werden.', 10, y+5);
+
+  y += 18;
+  doc.setFontSize(9); doc.setTextColor(60);
+  doc.text('Unterschrift / Stempel:', 10, y);
+  doc.line(10, y+14, 90, y+14);
+  doc.text('Datum:', 110, y);
+  doc.line(110, y+14, 200, y+14);
+
+  doc.save(`RT-Bericht-${reportNr}-${weldId||'unbekannt'}.pdf`);
+}
+</script>
